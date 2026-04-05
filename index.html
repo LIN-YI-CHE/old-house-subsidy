@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台灣老屋補助資格篩選器</title>
+<style>
+  :root {
+    --primary: #1a5fa8;
+    --primary-light: #e8f0fb;
+    --primary-dark: #124380;
+    --accent: #2e9e6b;
+    --accent-light: #e6f7f0;
+    --warning: #d4850a;
+    --warning-light: #fef3e2;
+    --danger: #c0392b;
+    --danger-light: #fdecea;
+    --gray-100: #f1f3f5;
+    --gray-200: #e9ecef;
+    --gray-300: #dee2e6;
+    --gray-500: #adb5bd;
+    --gray-600: #6c757d;
+    --gray-700: #495057;
+    --gray-900: #212529;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 4px 24px rgba(0,0,0,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, '蘋方-繁', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    background: linear-gradient(135deg, #e8f0fb 0%, #f0f7ff 50%, #e6f7f0 100%);
+    min-height: 100vh;
+    color: var(--gray-900);
+    padding: 20px;
+    font-size: 17px;
+  }
+  .container { max-width: 760px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 32px 24px 20px;
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+    border-top: 5px solid var(--primary);
+  }
+  .gov-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--primary-light); color: var(--primary);
+    font-size: 12px; font-weight: 600; padding: 4px 12px;
+    border-radius: 20px; margin-bottom: 12px; letter-spacing: 0.5px;
+  }
+  .header h1 { font-size: 30px; font-weight: 700; color: var(--primary-dark); line-height: 1.3; margin-bottom: 8px; }
+  .header p { color: var(--gray-600); font-size: 17px; line-height: 1.7; }
+
+  /* Progress */
+  .progress-section {
+    background: white; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 16px 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 16px;
+  }
+  .progress-label { font-size: 15px; color: var(--gray-600); white-space: nowrap; font-weight: 500; }
+  .progress-bar-wrap { flex: 1; background: var(--gray-200); border-radius: 999px; height: 8px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 999px; transition: width 0.4s ease; }
+  .progress-count { font-size: 15px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+
+  /* Question Card */
+  .question-card {
+    background: white; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 32px 28px; margin-bottom: 20px; animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  .q-number { display: inline-block; background: var(--primary); color: white; font-size: 14px; font-weight: 700; padding: 4px 14px; border-radius: 20px; margin-bottom: 14px; }
+  .q-text { font-size: 23px; font-weight: 600; color: var(--gray-900); line-height: 1.4; margin-bottom: 8px; }
+  .q-hint { font-size: 15px; color: var(--gray-600); margin-bottom: 22px; line-height: 1.6; }
+
+  /* Options */
+  .options-list { display: flex; flex-direction: column; gap: 10px; }
+  .option-btn {
+    display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+    border: 2px solid var(--gray-200); border-radius: 10px; background: white;
+    cursor: pointer; transition: all 0.2s; text-align: left; font-size: 17px;
+    color: var(--gray-700); font-family: inherit; width: 100%;
+  }
+  .option-btn:hover { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+  .option-btn.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+  .option-icon { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--gray-300); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .option-btn.selected .option-icon { background: var(--primary); border-color: var(--primary); }
+  .option-btn.selected .option-icon::after { content: ''; display: block; width: 8px; height: 8px; background: white; border-radius: 50%; }
+
+  /* Multi */
+  .multi-hint { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--warning); background: var(--warning-light); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; }
+  .checkbox-option {
+    display: flex; align-items: center; gap: 14px; padding: 16px 20px;
+    border: 2px solid var(--gray-200); border-radius: 10px; background: white;
+    cursor: pointer; transition: all 0.2s; font-size: 17px; color: var(--gray-700);
+    font-family: inherit; width: 100%; text-align: left;
+  }
+  .checkbox-option:hover { border-color: var(--primary); background: var(--primary-light); }
+  .checkbox-option.checked { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); font-weight: 600; }
+  .checkbox-box { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--gray-300); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+  .checkbox-option.checked .checkbox-box { background: var(--primary); border-color: var(--primary); }
+  .checkbox-option.checked .checkbox-box::after { content: '✓'; color: white; font-size: 13px; font-weight: 700; }
+
+  /* Select */
+  .select-wrap { position: relative; }
+  .select-wrap select { width: 100%; padding: 16px 20px; padding-right: 44px; border: 2px solid var(--gray-200); border-radius: 10px; background: white; font-size: 17px; color: var(--gray-700); font-family: inherit; cursor: pointer; appearance: none; transition: border-color 0.2s; }
+  .select-wrap select:focus { outline: none; border-color: var(--primary); }
+  .select-wrap::after { content: '▾'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--gray-500); pointer-events: none; font-size: 16px; }
+
+  /* Nav buttons */
+  .nav-buttons { display: flex; gap: 12px; margin-top: 24px; }
+  .btn-back { padding: 14px 22px; border: 2px solid var(--gray-200); border-radius: 10px; background: white; color: var(--gray-600); font-size: 16px; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+  .btn-back:hover { border-color: var(--gray-400); color: var(--gray-900); }
+  .btn-next { flex: 1; padding: 16px 28px; border: none; border-radius: 10px; background: var(--primary); color: white; font-size: 18px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all 0.2s; }
+  .btn-next:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(26,95,168,0.3); }
+  .btn-next:disabled { background: var(--gray-300); cursor: not-allowed; }
+
+  /* Results */
+  .results-page { animation: slideIn 0.3s ease; }
+  .results-header { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 28px 28px 24px; margin-bottom: 20px; border-top: 5px solid var(--accent); text-align: center; }
+  .results-header h2 { font-size: 26px; font-weight: 700; color: var(--gray-900); margin-bottom: 8px; }
+  .results-header p { font-size: 17px; color: var(--gray-600); line-height: 1.7; }
+  .results-summary { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .summary-chip { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 20px; font-size: 15px; font-weight: 600; }
+  .chip-green { background: var(--accent-light); color: #1a7a4e; }
+  .chip-yellow { background: var(--warning-light); color: #a66000; }
+
+  .section-title { font-size: 16px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 1px; margin: 24px 0 12px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--gray-200); }
+
+  /* Plan cards */
+  .plan-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden; border-left: 5px solid var(--accent); transition: box-shadow 0.2s; }
+  .plan-card:hover { box-shadow: var(--shadow-lg); }
+  .plan-card.partial { border-left-color: var(--warning); }
+  .plan-card-header { padding: 16px 20px 12px; cursor: pointer; user-select: none; }
+  .plan-card-header-row { display: flex; align-items: flex-start; gap: 12px; justify-content: space-between; }
+  .plan-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .badge-full { background: var(--accent-light); color: #1a7a4e; }
+  .badge-partial { background: var(--warning-light); color: #a66000; }
+  .status-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-left: 8px; vertical-align: middle; }
+  .status-open { background: #d4edda; color: #155724; }
+  .status-closed { background: var(--danger-light); color: var(--danger); }
+  .status-unknown { background: var(--warning-light); color: #a66000; }
+  .plan-name { font-size: 18px; font-weight: 700; color: var(--gray-900); line-height: 1.3; margin-bottom: 6px; }
+  .plan-agency { font-size: 14px; color: var(--gray-600); }
+  .plan-amount { text-align: right; flex-shrink: 0; }
+  .amount-label { font-size: 12px; color: var(--gray-500); margin-bottom: 2px; }
+  .amount-value { font-size: 19px; font-weight: 700; color: var(--primary); }
+  .expand-icon { display: inline-block; margin-left: 4px; transition: transform 0.2s; color: var(--gray-500); }
+  .plan-card.expanded .expand-icon { transform: rotate(180deg); }
+  .plan-card-body { display: none; padding: 0 20px 20px; border-top: 1px solid var(--gray-100); }
+  .plan-card.expanded .plan-card-body { display: block; }
+  .detail-section { margin-top: 14px; }
+  .detail-label { font-size: 13px; font-weight: 700; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .detail-content { font-size: 16px; color: var(--gray-700); line-height: 1.7; }
+  .match-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .match-tag { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-light); color: #1a7a4e; font-size: 14px; font-weight: 600; padding: 4px 12px; border-radius: 20px; }
+  .match-tag.partial-tag { background: var(--warning-light); color: #a66000; }
+  .notice-box { background: #fff8f0; border: 1px solid #ffd8a8; border-radius: 8px; padding: 12px 16px; font-size: 15px; color: #7c4a03; line-height: 1.7; margin-top: 8px; }
+  .urgent-box { background: var(--danger-light); border: 1px solid #f5c6cb; border-radius: 8px; padding: 12px 16px; font-size: 15px; color: var(--danger); line-height: 1.7; margin-top: 8px; font-weight: 600; }
+
+  /* Local info box */
+  .local-info-card {
+    background: white; border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 22px 24px; margin-top: 24px; border-top: 4px solid var(--primary);
+  }
+  .local-info-card h3 { font-size: 18px; font-weight: 700; color: var(--primary-dark); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .local-link-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .local-link-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; background: var(--primary-light); border-radius: 8px; text-decoration: none; color: var(--primary-dark); font-size: 16px; font-weight: 500; transition: background 0.2s; }
+  .local-link-item:hover { background: #d0e4f7; }
+  .local-link-item .link-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .local-link-item .link-text { line-height: 1.5; }
+  .local-link-item .link-sub { font-size: 13px; color: var(--gray-600); font-weight: 400; display: block; }
+
+  /* Documents list */
+  .docs-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; margin-top: 16px; border-top: 4px solid var(--accent); }
+  .docs-card h3 { font-size: 18px; font-weight: 700; color: #1a7a4e; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .doc-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .doc-table th { background: var(--accent-light); color: #1a7a4e; font-weight: 700; padding: 10px 14px; text-align: left; font-size: 14px; }
+  .doc-table td { padding: 12px 14px; border-bottom: 1px solid var(--gray-100); vertical-align: top; color: var(--gray-700); line-height: 1.6; }
+  .doc-table tr:last-child td { border-bottom: none; }
+  .doc-table tr:hover td { background: #fafafa; }
+  .doc-name { font-weight: 600; color: var(--gray-900); display: flex; align-items: center; gap: 6px; }
+  .doc-required-badge { display: inline-block; background: var(--danger-light); color: var(--danger); font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; vertical-align: middle; }
+  .doc-optional-badge { display: inline-block; background: var(--gray-100); color: var(--gray-600); font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; vertical-align: middle; }
+  .doc-cost { color: var(--primary); font-weight: 600; font-size: 14px; margin-top: 4px; }
+
+  /* Prep guide */
+  .prep-card { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 22px 24px; margin-top: 16px; border-top: 4px solid var(--warning); }
+  .prep-card h3 { font-size: 18px; font-weight: 700; color: #7c4a03; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .prep-item { margin-bottom: 16px; border: 1px solid var(--gray-200); border-radius: 10px; overflow: hidden; }
+  .prep-item-header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--warning-light); font-weight: 700; font-size: 16px; color: #5a3800; }
+  .prep-item-body { padding: 16px 18px; font-size: 15px; color: var(--gray-700); line-height: 1.8; }
+  .prep-step { display: flex; gap: 12px; margin-bottom: 12px; align-items: flex-start; }
+  .prep-step-num { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; background: var(--warning); color: white; font-size: 13px; font-weight: 700; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+  .prep-cost-box { display: inline-flex; align-items: center; gap: 5px; background: var(--primary-light); color: var(--primary-dark); font-size: 14px; font-weight: 600; padding: 5px 12px; border-radius: 6px; margin-top: 6px; }
+  .prep-tip { background: var(--accent-light); border-left: 3px solid var(--accent); padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14px; color: #1a7a4e; margin-top: 10px; }
+
+  /* No results */
+  .no-results { background: white; border-radius: var(--radius); box-shadow: var(--shadow); padding: 40px 28px; text-align: center; color: var(--gray-600); }
+  .no-results .icon { font-size: 48px; margin-bottom: 16px; }
+
+  /* Restart */
+  .btn-restart { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px; border: 2px solid var(--primary); border-radius: var(--radius); background: white; color: var(--primary); font-size: 18px; font-weight: 700; font-family: inherit; cursor: pointer; transition: all 0.2s; margin-top: 20px; margin-bottom: 32px; }
+  .btn-restart:hover { background: var(--primary); color: white; }
+
+  /* Footer */
+  .footer { text-align: center; font-size: 14px; color: var(--gray-500); padding: 12px 0 8px; line-height: 1.7; }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; font-size: 16px; }
+    .header { padding: 22px 16px 16px; }
+    .header h1 { font-size: 24px; }
+    .header p { font-size: 15px; }
+    .question-card { padding: 22px 16px; }
+    .q-text { font-size: 20px; }
+    .q-hint { font-size: 14px; }
+    .option-btn, .checkbox-option { font-size: 16px; padding: 14px 16px; }
+    .select-wrap select { font-size: 16px; }
+    .btn-next { font-size: 17px; }
+    .plan-card-header { padding: 14px 14px 10px; }
+    .plan-card-body { padding: 0 14px 16px; }
+    .plan-name { font-size: 16px; }
+    .amount-value { font-size: 16px; }
+    .detail-content { font-size: 15px; }
+    .doc-table th:last-child, .doc-table td:last-child { display: none; }
+    .doc-table { font-size: 14px; }
+    .docs-card, .prep-card, .local-info-card { padding: 16px 14px; }
+    .prep-item-body { padding: 12px 12px; font-size: 14px; }
+    .prep-item-header { font-size: 15px; }
+    .local-link-item { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="gov-badge">🏛️ 台灣老屋補助資格篩選器</div>
+    <h1>我的老屋符合哪些補助？</h1>
+    <p>回答幾個簡單問題，立即查詢您可能符合的補助計畫、申請網站與所需文件</p>
+  </div>
+
+  <div class="progress-section" id="progressSection">
+    <span class="progress-label">作答進度</span>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+    <span class="progress-count" id="progressCount">0 / 8</span>
+  </div>
+
+  <div id="quizSection">
+    <div class="question-card" id="questionCard"></div>
+  </div>
+
+  <div id="resultsSection" class="results-page hidden"></div>
+
+  <div class="footer">
+    本工具僅供初步參考，實際申請資格及金額請以各主管機關公告為準｜資料截止日：2026年4月4日
+  </div>
+</div>
+
+<script>
+// ===================== QUESTIONS =====================
+var questions = [
+  {
+    id: 'city', text: '你的建物在哪個縣市？', type: 'select',
+    hint: '請選擇建物所在縣市，部分補助計畫有地區限制',
+    options: [
+      { value: 'taipei',     label: '台北市' },
+      { value: 'newtaipei',  label: '新北市' },
+      { value: 'taoyuan',    label: '桃園市' },
+      { value: 'taichung',   label: '台中市' },
+      { value: 'tainan',     label: '台南市' },
+      { value: 'kaohsiung',  label: '高雄市' },
+      { value: 'hsinchucity',label: '新竹市' },
+      { value: 'hsinchucounty', label: '新竹縣' },
+      { value: 'keelung',    label: '基隆市' },
+      { value: 'yilan',      label: '宜蘭縣' },
+      { value: 'changhua',   label: '彰化縣' },
+      { value: 'yunlin',     label: '雲林縣' },
+      { value: 'chiayi_city',label: '嘉義市' },
+      { value: 'chiayi',     label: '嘉義縣' },
+      { value: 'pingtung',   label: '屏東縣' },
+      { value: 'hualien',    label: '花蓮縣' },
+      { value: 'taitung',    label: '台東縣' },
+      { value: 'miaoli',     label: '苗栗縣' },
+      { value: 'nantou',     label: '南投縣' },
+      { value: 'penghu',     label: '澎湖縣' },
+      { value: 'other',      label: '其他縣市' }
+    ]
+  },
+  {
+    id: 'age', text: '建物屋齡大約幾年？', type: 'single',
+    hint: '屋齡以建物完工或取得使用執照的時間計算',
+    options: [
+      { value: 'lt20',   label: '未滿 20 年' },
+      { value: '20to29', label: '20–29 年' },
+      { value: '30to40', label: '30–40 年（約1985–1994年以前建）' },
+      { value: 'gt40',   label: '超過 40 年（約1984年以前建）' }
+    ]
+  },
+  {
+    id: 'type', text: '建物類型為何？', type: 'single',
+    hint: '請選擇最接近的建物描述',
+    options: [
+      { value: 'apt46',    label: '公寓（4–6 樓，無電梯）' },
+      { value: 'house',    label: '透天住宅（1–3 樓）' },
+      { value: 'highrise', label: '大樓（7 樓以上）' },
+      { value: 'other',    label: '其他類型' }
+    ]
+  },
+  {
+    id: 'committee', text: '建物是否有成立管委會或管理負責人？', type: 'single',
+    hint: '部分補助計畫需要有管理組織才能申請',
+    options: [
+      { value: 'yes',     label: '是，有管委會或管理負責人' },
+      { value: 'no',      label: '否，目前尚未成立' },
+      { value: 'unknown', label: '不確定' }
+    ]
+  },
+  {
+    id: 'legal', text: '建物是否為合法建築（有使用執照）？', type: 'single',
+    hint: '大多數補助計畫限合法建築申請',
+    options: [
+      { value: 'yes',     label: '是，有使用執照' },
+      { value: 'no',      label: '否，無使用執照或屬違建' },
+      { value: 'unknown', label: '不確定，需查詢' }
+    ]
+  },
+  {
+    id: 'vulnerable', text: '是否有 65 歲以上長者、低收入戶或中低收入戶居住？', type: 'single',
+    hint: '部分計畫對弱勢族群提供加碼補助或優先資格',
+    options: [
+      { value: 'yes', label: '是，有上述居住者' },
+      { value: 'no',  label: '否' }
+    ]
+  },
+  {
+    id: 'pre921', text: '建物是 921 大地震（1999年9月21日）以前取得建照的嗎？', type: 'single',
+    hint: '921 前的建物較可能不符合現行耐震標準，可申請補強補助',
+    options: [
+      { value: 'yes',     label: '是，1999年9月以前取得建照' },
+      { value: 'no',      label: '否，1999年9月以後取得建照' },
+      { value: 'unknown', label: '不確定，需查詢建物謄本' }
+    ]
+  },
+  {
+    id: 'goals', text: '你主要想改善的項目是？', type: 'multi',
+    hint: '可複選，請勾選所有想要改善的項目',
+    options: [
+      { value: 'elevator',  label: '🛗 增設電梯' },
+      { value: 'facade',    label: '🧱 外牆修繕／立面整建' },
+      { value: 'structure', label: '🔩 結構補強（耐震）' },
+      { value: 'piping',    label: '🔧 管線更新' },
+      { value: 'barrier',   label: '♿ 無障礙設施' },
+      { value: 'interior',  label: '🏠 室內修繕' },
+      { value: 'rebuild',   label: '🏗️ 拆除重建' }
+    ]
+  }
+];
+
+// ===================== LOCAL GOVERNMENT INFO =====================
+var localInfo = {
+  taipei: {
+    name: '台北市',
+    links: [
+      { label: '臺北市都市更新處', sub: '老屋補助申請窗口', url: 'https://uro.gov.taipei/' },
+      { label: '台北市老屋補助整合專頁', sub: 'uro.gov.taipei', url: 'https://uro.gov.taipei/News.aspx?n=16765&sms=14033' }
+    ],
+    phone: '(02)2720-8889'
+  },
+  newtaipei: {
+    name: '新北市',
+    links: [
+      { label: '新北市都市更新處', sub: '整建維護補助申請', url: 'https://urban.ntpc.gov.tw/' },
+      { label: '新北市老屋補助申辦資訊', sub: 'urban.ntpc.gov.tw', url: 'https://urban.ntpc.gov.tw/cp.aspx?n=14' }
+    ],
+    phone: '(02)2960-3456'
+  },
+  taoyuan: {
+    name: '桃園市',
+    links: [
+      { label: '桃園市政府住宅發展處', sub: '114年度老屋再生活化補助', url: 'https://housing.tycg.gov.tw/' },
+      { label: '114年老屋再生活化補助計畫公告', sub: '申請截止：114年9月30日', url: 'https://housing.tycg.gov.tw/News.aspx?n=13979' }
+    ],
+    phone: '(03)332-1999',
+    urgent: '🟢 開放中！申請截止日：114年9月30日（隨到隨審）'
+  },
+  taichung: {
+    name: '台中市',
+    links: [
+      { label: '台中市都市發展局', sub: '老屋整建相關業務', url: 'https://ud.taichung.gov.tw/' },
+      { label: '台中市都更整建資訊', sub: 'ud.taichung.gov.tw', url: 'https://ud.taichung.gov.tw/461956/461957/' }
+    ],
+    phone: '(04)2228-9111'
+  },
+  tainan: {
+    name: '台南市',
+    links: [
+      { label: '臺南市政府文化局', sub: '歷史老屋振興補助（請洽詢114年度是否開放）', url: 'https://culture.tainan.gov.tw/' },
+      { label: '台南市老屋補助查詢', sub: 'culture.tainan.gov.tw', url: 'https://culture.tainan.gov.tw/News.aspx?n=11574' }
+    ],
+    phone: '(06)298-0712',
+    uncertain: '⚠️ 114年度公告尚未確認，建議直接致電文化局確認'
+  },
+  kaohsiung: {
+    name: '高雄市',
+    links: [
+      { label: '高雄市工務局建管處', sub: '外牆飾材修繕補助（每年12月5日前申請）', url: 'https://kcgdob.kcg.gov.tw/' },
+      { label: '高雄市都市發展局', sub: '整建維護補助資訊', url: 'https://urban.kcg.gov.tw/' }
+    ],
+    phone: '(07)336-8333'
+  },
+  hsinchucity: {
+    name: '新竹市',
+    links: [
+      { label: '新竹市政府文化局', sub: '老竹塹老屋味補助（留意下年度公告）', url: 'https://culture.hccg.gov.tw/' }
+    ],
+    phone: '(03)521-6121',
+    uncertain: '⚠️ 114年度已截止（3/17），請留意115年度公告'
+  },
+  hsinchucounty: {
+    name: '新竹縣',
+    links: [
+      { label: '新竹縣政府建設處', sub: '目前查無縣級一般老屋補助，可諮詢中央計畫', url: 'https://construction.hchg.gov.tw/' }
+    ],
+    phone: '(03)551-8101 轉 3456',
+    uncertain: '⚠️ 目前查無縣市層級一般老屋活化補助，建議申請中央老宅延壽計畫'
+  },
+  keelung: {
+    name: '基隆市',
+    links: [
+      { label: '基隆市政府都市發展處', sub: '修繕住宅貸款利息補貼（9月受理）', url: 'https://urban.klcg.gov.tw/' }
+    ],
+    phone: '(02)2422-4170 轉 2323',
+    uncertain: '⚠️ 目前主要為利息補貼性質，查無立面整建等補助'
+  },
+  yilan: {
+    name: '宜蘭縣',
+    links: [
+      { label: '宜蘭縣政府建設處都市計畫科', sub: '蘭陽老屋新生命計畫（114年度公告請洽詢）', url: 'https://construction.e-land.gov.tw/' }
+    ],
+    phone: '(03)925-1000 轉 2401',
+    uncertain: '⚠️ 最新公告為112年度，114年度是否開放需洽詢建設處確認'
+  },
+  changhua: {
+    name: '彰化縣',
+    links: [
+      { label: '彰化縣政府文化局', sub: '歷史老屋活化再利用補助（114年開放中，額滿截止）', url: 'https://www.chcg.gov.tw/culture/' },
+      { label: '彰化縣老屋補助申請辦法', sub: 'chcg.gov.tw/culture', url: 'https://www.chcg.gov.tw/culture/13578/13581/' }
+    ],
+    phone: '(04)722-2151 轉 5301',
+    urgent: '🟢 開放中！114年1月起受理，額滿截止，請儘速申請'
+  },
+  yunlin: {
+    name: '雲林縣',
+    links: [
+      { label: '雲林縣政府文化處', sub: '私有老建築保存再生計畫（請洽詢114年度）', url: 'https://www.ylccb.gov.tw/' }
+    ],
+    phone: '(05)552-2088 轉 5501',
+    uncertain: '⚠️ 114年度申請狀況不確定，建議直接洽詢文化處'
+  },
+  chiayi_city: {
+    name: '嘉義市',
+    links: [
+      { label: '嘉義市文化資產科 / 舊屋力計畫', sub: '老屋卸妝計畫（留意下年度公告）', url: 'https://www.chiayi.gov.tw/culture/' },
+      { label: '嘉義市舊屋力官網', sub: 'chiayi.gov.tw', url: 'https://oldbuilding.chiayi.gov.tw/' }
+    ],
+    phone: '(05)225-4321 轉 2701',
+    uncertain: '⚠️ 114年度老屋卸妝計畫已截止（4/7），請留意115年度公告'
+  },
+  chiayi: {
+    name: '嘉義縣',
+    links: [
+      { label: '嘉義縣政府建設處', sub: '目前查無縣級一般老屋補助，可諮詢中央計畫', url: 'https://www.cyhg.gov.tw/construction/' }
+    ],
+    phone: '(05)362-8215',
+    uncertain: '⚠️ 目前查無縣市層級老屋活化補助，建議申請中央老宅延壽計畫'
+  },
+  pingtung: {
+    name: '屏東縣',
+    links: [
+      { label: '屏東縣政府城鄉發展處都市計畫科', sub: '老舊建築整建補助（截止：114年6月30日）', url: 'https://rural.pthg.gov.tw/' }
+    ],
+    phone: '(08)732-0415 轉 3332',
+    urgent: '🔴 即將截止！申請截止日：114年6月30日，請立即聯繫城鄉發展處！'
+  },
+  hualien: {
+    name: '花蓮縣',
+    links: [
+      { label: '花蓮縣政府建設處', sub: '目前主要為低收入戶修繕補助', url: 'https://www.hl.gov.tw/construction/' },
+      { label: '花蓮縣社會處', sub: '低收入戶住宅修繕（最高7萬元）', url: 'https://www.hl.gov.tw/social/' }
+    ],
+    phone: '(03)822-7171 轉 2401',
+    uncertain: '⚠️ 目前查無一般性老屋活化補助，低收入戶及原住民有專屬修繕補助'
+  },
+  taitung: {
+    name: '台東縣',
+    links: [
+      { label: '臺東縣政府文化處', sub: '私有老建築保存再生計畫（請洽詢114年度）', url: 'https://www.taitung.gov.tw/culture/' }
+    ],
+    phone: '(089)326-141 轉 7301',
+    uncertain: '⚠️ 114年度是否受理新申請不確定，建議直接致電文化處確認'
+  },
+  miaoli: {
+    name: '苗栗縣',
+    links: [
+      { label: '苗栗縣政府工商發展處都市計畫科', sub: '整建維護補助（114年持續辦理）', url: 'https://www.miaoli.gov.tw/itd/' },
+      { label: '苗栗縣老建築保存再生計畫', sub: 'miaoli.gov.tw', url: 'https://www.miaoli.gov.tw/itd/cp.aspx?n=9827' }
+    ],
+    phone: '(037)322-150',
+    urgent: '🟡 持續開放中，縣府自主更新輔導團可協助申請'
+  },
+  nantou: {
+    name: '南投縣',
+    links: [
+      { label: '南投縣政府社會及勞動處', sub: '弱勢家庭老人住宅修繕補助', url: 'https://www.nantou.gov.tw/social/' },
+      { label: '南投縣政府建設處', sub: '諮詢中央老宅延壽計畫', url: 'https://www.nantou.gov.tw/construction/' }
+    ],
+    phone: '(049)222-4149',
+    uncertain: '⚠️ 目前查無一般性老屋活化補助，建議申請中央老宅延壽計畫'
+  },
+  penghu: {
+    name: '澎湖縣',
+    links: [
+      { label: '澎湖縣政府建設處建築管理科', sub: '都市更新整建維護補助（請洽詢114年度）', url: 'https://www.penghu.gov.tw/construction/' }
+    ],
+    phone: '(06)927-4400 轉 3501',
+    uncertain: '⚠️ 法規已建置，114年是否受理需直接洽詢建設處確認'
+  },
+  other: {
+    name: '其他縣市',
+    links: [
+      { label: '內政部老宅延壽計畫全台適用', sub: 'moi.gov.tw', url: 'https://www.moi.gov.tw/urbanrenewal/' },
+      { label: '全國老宅延壽申請窗口查詢', sub: '各縣市政府都市更新處', url: 'https://www.moi.gov.tw/cp.aspx?n=580' }
+    ],
+    phone: '內政部：(02)8771-2345',
+    uncertain: '請洽所在縣市政府都市更新處或建設處，確認地方補助計畫'
+  }
+};
+
+// ===================== REQUIRED DOCUMENTS =====================
+var baseDocuments = [
+  {
+    icon: '📋', text: '建物登記謄本（土地及建物）', required: true,
+    how: '地政事務所臨櫃或網路申請（e-謄本）',
+    cost: '每份約 20 元，網路申請更快速'
+  },
+  {
+    icon: '🪪', text: '申請人身分證明文件', required: true,
+    how: '備妥身分證正反面影本即可',
+    cost: '免費'
+  },
+  {
+    icon: '📐', text: '建物竣工平面圖或現況平面圖', required: true,
+    how: '向縣市建管機關或地政事務所申請，若已滅失需委託建築師現場測繪',
+    cost: '地政轉繪：每建號約 800–1,000 元｜建築師現場測繪（無資料時）：一般老公寓約 1.5–5 萬元'
+  },
+  {
+    icon: '🔑', text: '使用執照影本', required: true,
+    how: '向縣市政府建管科申請，部分縣市可線上查詢',
+    cost: '免費或工本費（約 50–100 元）'
+  },
+  {
+    icon: '📸', text: '建物現況照片（外觀、內部）', required: true,
+    how: '自行拍攝，需清楚呈現外牆、樓梯間、屋頂、欲改善部位',
+    cost: '免費（自行拍攝）'
+  },
+  {
+    icon: '💰', text: '工程報價單或設計規劃說明書', required: true,
+    how: '委託有執照的建築師或設計師製作（不可只用工班估價單），需附 2–3 家廠商比價',
+    cost: '規劃設計費：簡單案件約 2–5 萬元（視工程規模，約工程費的 5–10%）'
+  }
+];
+
+var extraDocs = {
+  vulnerable: {
+    icon: '📄', text: '長者戶籍謄本 / 低收入戶證明', required: true,
+    how: '戶籍謄本向戶政事務所申請；低收入戶證明向社會局/所申請',
+    cost: '戶籍謄本：每份 15 元｜低收入戶證明：免費'
+  },
+  committee: {
+    icon: '🏢', text: '管委會議紀錄及委員名冊', required: false,
+    how: '由管委會自行製作，需有會議紀錄、主委及委員名冊',
+    cost: '免費（管委會自備）'
+  },
+  seismic: {
+    icon: '🔍', text: '耐震初步評估報告（危險度須 > 30 分）', required: true,
+    how: '向內政部「結構安全性能評估共同供應契約機構」名單中擇一委託，全台皆適用',
+    cost: '初步評估：樓地板未滿3,000㎡約 18,000–20,000 元/棟，中央補助 12,000–15,000 元，民眾自付約 5,000–8,000 元｜若需詳細評估（初評危險度>30分）：約 5–15 萬元，中央補助最高 30%（上限 40 萬元）'
+  },
+  rebuild: {
+    icon: '📊', text: '都市計畫範圍證明文件', required: true,
+    how: '向縣市政府都市發展局或城鄉發展處申請都市計畫範圍查詢',
+    cost: '免費'
+  },
+  cultural: {
+    icon: '🏛️', text: '建物歷史文化價值說明書', required: false,
+    how: '由申請人自行撰寫或委託文史工作者協助，說明建物歷史背景與保存價值',
+    cost: '自行撰寫免費；委託文史工作者約 5,000–20,000 元'
+  },
+  taoyuan_extra: {
+    icon: '📝', text: '3年公益開放承諾書', required: false,
+    how: '桃園市政府住宅發展處有標準格式可下載，承諾修繕後3年內開放公眾進入',
+    cost: '免費（下載格式填寫即可）'
+  }
+};
+
+// ===================== CENTRAL PLANS =====================
+var centralPlans = [
+  {
+    id: 'central_renew',
+    name: '老宅延壽機能復新計畫',
+    scope: '中央｜全台適用',
+    agency: '內政部國土管理署 / 各縣市政府',
+    amount: '全棟最高 960 萬元 / 個別戶最高 30 萬元',
+    amountShort: '最高960萬',
+    status: 'open',
+    statusLabel: '開放中',
+    deadline: '預計開放至2027年底',
+    goals: ['elevator', 'facade', 'piping', 'barrier'],
+    apply: '預計 2026 年 5 月全面開放，請向各縣市政府都市更新或住宅主管機關申請',
+    notice: '弱勢族群（65歲以上長者、低中收入戶）加碼補助比例可提高至 82.5%。以公寓（4–6樓）或6樓以下透天為主要適用類型。',
+    match: function(a) {
+      var ageOk = ['30to40','gt40'].includes(a.age);
+      var typeOk = ['apt46','house'].includes(a.type);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['elevator','facade','piping','barrier'].includes(g); });
+      if (ageOk && typeOk && legalOk && goalOk) return 'full';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = [];
+      if (['30to40','gt40'].includes(a.age)) r.push('屋齡30年以上');
+      if (['apt46','house'].includes(a.type)) r.push('公寓或透天類型符合');
+      if (a.legal === 'yes') r.push('合法建築');
+      if (a.vulnerable === 'yes') r.push('弱勢族群加碼資格');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['30to40','gt40'].includes(a.age)) r.push('屋齡需達30年');
+      if (!['apt46','house'].includes(a.type)) r.push('主要適用公寓或6樓以下透天');
+      if (a.legal === 'no') r.push('需為合法建築');
+      return r;
+    },
+    extraDocKeys: []
+  },
+  {
+    id: 'dangerous_rebuild',
+    name: '危老重建計畫',
+    scope: '中央｜全台適用',
+    agency: '內政部國土管理署',
+    amount: '容積獎勵最高 140%、稅賦減免',
+    amountShort: '容積獎勵140%',
+    status: 'open',
+    statusLabel: '開放中',
+    deadline: '稅賦減免至2027年5月31日',
+    goals: ['rebuild'],
+    apply: '向各縣市政府都更單位申請危老重建，稅賦減免截止 2027 年 5 月 31 日',
+    notice: '需位於都市計畫範圍內，且建物耐震未達標準或未設電梯。屬重建導向，將拆除原建物。',
+    match: function(a) {
+      var ageOk = ['30to40','gt40'].includes(a.age);
+      var goalOk = a.goals && a.goals.includes('rebuild');
+      var legalOk = a.legal !== 'no';
+      if (ageOk && goalOk && legalOk) return 'full';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = [];
+      if (['30to40','gt40'].includes(a.age)) r.push('屋齡30年以上');
+      if (a.goals && a.goals.includes('rebuild')) r.push('有拆除重建需求');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['30to40','gt40'].includes(a.age)) r.push('屋齡需達30年以上');
+      if (!(a.goals && a.goals.includes('rebuild'))) r.push('主要適用有重建需求的建物');
+      return r;
+    },
+    extraDocKeys: ['rebuild']
+  },
+  {
+    id: 'seismic',
+    name: '私有建築物耐震弱層補強補助',
+    scope: '中央｜全台適用',
+    agency: '內政部國土管理署 / 各縣市政府',
+    amount: '一般最高 450 萬元 / 高危險最高 1,000 萬元',
+    amountShort: '最高1,000萬',
+    status: 'open',
+    statusLabel: '開放中',
+    deadline: '持續受理中',
+    goals: ['structure'],
+    apply: '需先進行耐震評估，危險度超過30分後可向各縣市建管機關提出補助申請',
+    notice: '限921大地震（1999年9月21日）前取得建照的建物，並需通過耐震初步評估危險度超過30分才符合申請資格。',
+    match: function(a) {
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.includes('structure');
+      if (a.pre921 === 'yes' && goalOk && legalOk) return 'full';
+      if ((a.pre921 === 'yes' || a.pre921 === 'unknown') && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = [];
+      if (a.pre921 === 'yes') r.push('921前取得建照');
+      if (a.goals && a.goals.includes('structure')) r.push('有結構補強需求');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (a.pre921 === 'no') r.push('需為921前取得建照的建物');
+      if (a.pre921 === 'unknown') r.push('建照時間不確定，需查詢確認');
+      if (!(a.goals && a.goals.includes('structure'))) r.push('主要用途為結構補強');
+      return r;
+    },
+    extraDocKeys: ['seismic']
+  }
+];
+
+// ===================== LOCAL PLANS =====================
+var localPlans = [
+  // 台北市
+  {
+    id: 'taipei_plan',
+    name: '台北市老屋安全整新補強補助',
+    scope: '台北市',
+    agency: '臺北市都市更新處',
+    amount: '一般最高 500 萬元 / 山坡地最高 800 萬元',
+    amountShort: '最高800萬',
+    status: 'open', statusLabel: '開放中',
+    goals: ['elevator','facade','structure','piping','barrier'],
+    apply: '向臺北市都市更新處提出申請，每年度有開放期限',
+    notice: '屋齡20年以上即可申請，有65歲長者、低中收入戶或長照需要者可加碼補助。僅限台北市建物。',
+    extraDocKeys: [],
+    match: function(a) {
+      if (a.city !== 'taipei') return null;
+      var ageOk = ['20to29','30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['elevator','facade','structure','piping','barrier'].includes(g); });
+      if (ageOk && legalOk && goalOk) return 'full';
+      if (ageOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於台北市'];
+      if (['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡20年以上');
+      if (a.legal === 'yes') r.push('合法建築');
+      if (a.vulnerable === 'yes') r.push('弱勢族群加碼資格');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡需達20年以上');
+      if (a.legal === 'no') r.push('需為合法建築');
+      return r;
+    }
+  },
+  // 新北市
+  {
+    id: 'newtaipei_plan',
+    name: '新北市整建維護補助',
+    scope: '新北市',
+    agency: '新北市都市更新處',
+    amount: '最高 1,000 萬元',
+    amountShort: '最高1,000萬',
+    status: 'open', statusLabel: '開放中',
+    goals: ['elevator','facade','structure','piping','barrier'],
+    apply: '向新北市都市更新處提出申請，需位於都市計畫範圍內',
+    notice: '屋齡需達25年以上，且需位於都市計畫範圍內。僅限新北市建物。',
+    extraDocKeys: [],
+    match: function(a) {
+      if (a.city !== 'newtaipei') return null;
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['elevator','facade','structure','piping','barrier'].includes(g); });
+      if (['30to40','gt40'].includes(a.age) && legalOk && goalOk) return 'full';
+      if (['20to29','30to40','gt40'].includes(a.age) && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於新北市'];
+      if (['30to40','gt40'].includes(a.age)) r.push('屋齡超過25年門檻');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (a.age === 'lt20') r.push('屋齡需達25年以上');
+      if (a.age === '20to29') r.push('屋齡需達25年，請確認實際屋齡');
+      if (a.legal === 'no') r.push('需為合法建築');
+      return r;
+    }
+  },
+  // 桃園市
+  {
+    id: 'taoyuan_plan',
+    name: '114年度老屋再生活化補助計畫',
+    scope: '桃園市',
+    agency: '桃園市政府住宅發展處',
+    amount: '每案最高 142 萬元（含建築整建40萬＋室內修繕90萬＋租金補助12萬）',
+    amountShort: '最高142萬',
+    status: 'open', statusLabel: '🟢開放中～9/30',
+    goals: ['facade','interior'],
+    apply: '向桃園市政府住宅發展處申請，114年度截止日 9月30日（隨到隨審）',
+    notice: '限屋齡40年以上之非住宅使用合法建築物，需具歷史文化意義及保存再生價值。申請室內修繕或活化經營者，須承諾3年內開放公眾進入。',
+    extraDocKeys: ['cultural','taoyuan_extra'],
+    match: function(a) {
+      if (a.city !== 'taoyuan') return null;
+      var ageOk = a.age === 'gt40';
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['facade','interior'].includes(g); });
+      if (ageOk && legalOk && goalOk) return 'full';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於桃園市'];
+      if (a.age === 'gt40') r.push('屋齡超過40年');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (a.age !== 'gt40') r.push('屋齡需達40年以上（非住宅用途為主）');
+      if (a.legal === 'no') r.push('需為合法建築');
+      if (!(a.goals && a.goals.some(function(g){ return ['facade','interior'].includes(g); }))) r.push('主要補助外觀整建及室內修繕');
+      return r;
+    }
+  },
+  // 台南市
+  {
+    id: 'tainan_plan',
+    name: '臺南市歷史街區及歷史老屋振興補助計畫',
+    scope: '台南市',
+    agency: '臺南市政府文化局',
+    amount: '建物整修最高 80 萬元 / 規劃設計最高 30 萬元',
+    amountShort: '最高80萬',
+    status: 'unknown', statusLabel: '⚠️不確定',
+    goals: ['facade','interior'],
+    apply: '請洽臺南市政府文化局確認114年度是否已開放申請（113年截止為2024年10月）',
+    notice: '限民國60年（1971年）以前興建，具歷史文化藝術價值之私有建物。114年度公告尚未確認，建議直接致電文化局。',
+    extraDocKeys: ['cultural'],
+    match: function(a) {
+      if (a.city !== 'tainan') return null;
+      var pre71 = ['30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['facade','interior'].includes(g); });
+      if (pre71 && legalOk && goalOk) return 'full';
+      if (pre71 && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於台南市'];
+      if (['30to40','gt40'].includes(a.age)) r.push('屋齡可能達1971年前門檻');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['30to40','gt40'].includes(a.age)) r.push('需為1971年（民國60年）前興建');
+      if (a.legal === 'no') r.push('需為合法建築');
+      return r;
+    }
+  },
+  // 高雄市
+  {
+    id: 'kaohsiung_plan',
+    name: '高雄市外牆飾材修繕補助',
+    scope: '高雄市',
+    agency: '高雄市政府工務局建管處',
+    amount: '每平方公尺 4,500 元，每案最高 30 萬元',
+    amountShort: '最高30萬',
+    status: 'open', statusLabel: '每年12月前申請',
+    goals: ['facade'],
+    apply: '每年 12 月 5 日前向高雄市工務局建管處申請，請注意年度截止日期',
+    notice: '限 2014 年以前領取使用執照，且需為 5 樓以上公寓大廈並設有管委會。',
+    extraDocKeys: ['committee'],
+    match: function(a) {
+      if (a.city !== 'kaohsiung') return null;
+      var typeOk = ['apt46','highrise'].includes(a.type);
+      var committeeOk = a.committee === 'yes';
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.includes('facade');
+      var ageOk = ['20to29','30to40','gt40'].includes(a.age);
+      if (typeOk && committeeOk && legalOk && goalOk && ageOk) return 'full';
+      if (ageOk && goalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於高雄市'];
+      if (['apt46','highrise'].includes(a.type)) r.push('公寓或大樓類型符合');
+      if (a.committee === 'yes') r.push('已設有管委會');
+      if (a.legal === 'yes') r.push('合法建築');
+      if (a.goals && a.goals.includes('facade')) r.push('有外牆修繕需求');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['apt46','highrise'].includes(a.type)) r.push('需為5樓以上公寓或大樓');
+      if (a.committee !== 'yes') r.push('需設有管委會');
+      if (!(a.goals && a.goals.includes('facade'))) r.push('主要補助外牆修繕項目');
+      return r;
+    }
+  },
+  // 彰化縣
+  {
+    id: 'changhua_plan',
+    name: '彰化縣歷史老屋活化再利用補助計畫',
+    scope: '彰化縣',
+    agency: '彰化縣政府文化局',
+    amount: '小型修繕最高 50 萬元（補助50%）/ 文化經營每月最高 5,000 元租金',
+    amountShort: '最高50萬',
+    status: 'open', statusLabel: '🟢開放中（額滿截止）',
+    goals: ['facade','interior'],
+    apply: '114年1月1日起受理，額滿為止，請儘速向彰化縣文化局申請',
+    notice: '限民國60年以前（1971年含）興建之不具文化資產法定身分之私有建築物。小型修繕類補助最高50%工程費。',
+    extraDocKeys: ['cultural'],
+    match: function(a) {
+      if (a.city !== 'changhua') return null;
+      var pre71 = ['30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['facade','interior'].includes(g); });
+      if (pre71 && legalOk && goalOk) return 'full';
+      if (pre71 && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於彰化縣'];
+      if (['30to40','gt40'].includes(a.age)) r.push('屋齡可能達1971年前門檻');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['30to40','gt40'].includes(a.age)) r.push('需為1971年（民國60年）前興建');
+      return r;
+    }
+  },
+  // 屏東縣
+  {
+    id: 'pingtung_plan',
+    name: '屏東縣老舊建築物重建及整建補助計畫',
+    scope: '屏東縣',
+    agency: '屏東縣政府城鄉發展處都市計畫科',
+    amount: '規劃設計費最高 80 萬元起 / 工程費最高補助 50%',
+    amountShort: '工程費50%',
+    status: 'open', statusLabel: '🔴截止6月30日',
+    goals: ['facade','structure','elevator'],
+    apply: '申請截止日：114年6月30日。請立即聯繫城鄉發展處（08-7320415 轉 3332）',
+    notice: '合法屋齡20年以上建物均可申請，含外牆立面修繕、屋頂整理、違建拆除、鐵窗美化等。縣府自主都更輔導團可協助申請。',
+    extraDocKeys: [],
+    match: function(a) {
+      if (a.city !== 'pingtung') return null;
+      var ageOk = ['20to29','30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['facade','structure','elevator'].includes(g); });
+      if (ageOk && legalOk && goalOk) return 'full';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於屏東縣'];
+      if (['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡20年以上');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡需達20年以上');
+      if (a.legal === 'no') r.push('需為合法建築');
+      return r;
+    }
+  },
+  // 苗栗縣
+  {
+    id: 'miaoli_plan',
+    name: '苗栗縣整建維護及老建築保存再生計畫',
+    scope: '苗栗縣',
+    agency: '苗栗縣政府工商發展處都市計畫科',
+    amount: '工程費最高補助 50%',
+    amountShort: '工程費50%',
+    status: 'open', statusLabel: '🟡持續辦理',
+    goals: ['facade','structure','elevator','interior'],
+    apply: '向苗栗縣政府工商發展處申請，縣府設有自主更新輔導團可提供諮詢協助',
+    notice: '整建維護計畫屋齡20年以上（需6樓以上大樓或5棟以上連棟透天等），老建築保存類限1971年前興建。',
+    extraDocKeys: [],
+    match: function(a) {
+      if (a.city !== 'miaoli') return null;
+      var ageOk = ['20to29','30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      var goalOk = a.goals && a.goals.some(function(g){ return ['facade','structure','elevator','interior'].includes(g); });
+      if (ageOk && legalOk && goalOk) return 'full';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於苗栗縣'];
+      if (['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡20年以上');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      var r = [];
+      if (!['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡需達20年以上');
+      return r;
+    }
+  },
+  // 澎湖縣
+  {
+    id: 'penghu_plan',
+    name: '澎湖縣都市更新整建維護補助',
+    scope: '澎湖縣',
+    agency: '澎湖縣政府建設處建築管理科',
+    amount: '依補助要點辦理（請洽建設處確認）',
+    amountShort: '依要點辦理',
+    status: 'unknown', statusLabel: '⚠️不確定',
+    goals: ['facade','structure','elevator'],
+    apply: '請洽澎湖縣政府建設處建築管理科確認114年度是否已公告受理',
+    notice: '法規已建置，合法建築屋齡15年以上可申請，位於古蹟300公尺範圍內者可單棟申請。114年是否受理需確認。',
+    extraDocKeys: [],
+    match: function(a) {
+      if (a.city !== 'penghu') return null;
+      var ageOk = ['20to29','30to40','gt40'].includes(a.age);
+      var legalOk = a.legal !== 'no';
+      if (ageOk && legalOk) return 'partial';
+      return null;
+    },
+    matchReasons: function(a) {
+      var r = ['建物位於澎湖縣'];
+      if (['20to29','30to40','gt40'].includes(a.age)) r.push('屋齡15年以上（超過門檻）');
+      if (a.legal === 'yes') r.push('合法建築');
+      return r;
+    },
+    partialReasons: function(a) {
+      return ['114年度是否受理需向建設處確認'];
+    }
+  }
+];
+
+var allPlans = centralPlans.concat(localPlans);
+
+// ===================== STATE =====================
+var answers = {};
+var currentQ = 0;
+var TOTAL = questions.length;
+
+// ===================== RENDER QUESTION =====================
+function renderQuestion() {
+  var q = questions[currentQ];
+  var card = document.getElementById('questionCard');
+  var pct = Math.round((currentQ / TOTAL) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = currentQ + ' / ' + TOTAL;
+
+  var optionsHTML = '';
+  if (q.type === 'select') {
+    var cur = answers[q.id] || '';
+    var opts = q.options.map(function(o){
+      return '<option value="' + o.value + '"' + (cur === o.value ? ' selected' : '') + '>' + o.label + '</option>';
+    }).join('');
+    optionsHTML = '<div class="select-wrap"><select id="selectEl" onchange="selectAnswer(\'' + q.id + '\', this.value)"><option value="">請選擇縣市…</option>' + opts + '</select></div>';
+  } else if (q.type === 'single') {
+    var cur2 = answers[q.id];
+    var btns = q.options.map(function(o){
+      return '<button class="option-btn' + (cur2 === o.value ? ' selected' : '') + '" onclick="selectSingle(\'' + q.id + '\',\'' + o.value + '\', this)"><span class="option-icon"></span>' + o.label + '</button>';
+    }).join('');
+    optionsHTML = '<div class="options-list">' + btns + '</div>';
+  } else if (q.type === 'multi') {
+    var cur3 = answers[q.id] || [];
+    var cbtns = q.options.map(function(o){
+      return '<button class="checkbox-option' + (cur3.indexOf(o.value) >= 0 ? ' checked' : '') + '" onclick="toggleMulti(\'' + q.id + '\',\'' + o.value + '\', this)"><span class="checkbox-box"></span>' + o.label + '</button>';
+    }).join('');
+    optionsHTML = '<div class="multi-hint">⚠️ 可複選多個項目</div><div class="options-list">' + cbtns + '</div>';
+  }
+
+  var isFirst = currentQ === 0;
+  var isLast = currentQ === TOTAL - 1;
+  var hasAnswer = q.type === 'multi' ? (answers[q.id] && answers[q.id].length > 0) : !!answers[q.id];
+  var backBtn = !isFirst ? '<button class="btn-back" onclick="goBack()">← 上一題</button>' : '';
+  var nextLabel = isLast ? '查看符合的補助計畫 🎯' : '下一題 →';
+  var nextAction = isLast ? 'showResults()' : 'goNext()';
+
+  card.innerHTML =
+    '<div class="q-number">第 ' + (currentQ + 1) + ' 題 / 共 ' + TOTAL + ' 題</div>' +
+    '<div class="q-text">' + q.text + '</div>' +
+    (q.hint ? '<div class="q-hint">💡 ' + q.hint + '</div>' : '') +
+    optionsHTML +
+    '<div class="nav-buttons">' + backBtn +
+    '<button class="btn-next" id="nextBtn" onclick="' + nextAction + '"' + (hasAnswer ? '' : ' disabled') + '>' + nextLabel + '</button>' +
+    '</div>';
+}
+
+function selectSingle(qid, val, btn) {
+  answers[qid] = val;
+  var btns = document.querySelectorAll('.option-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('selected');
+  btn.classList.add('selected');
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function selectAnswer(qid, val) {
+  if (!val) { answers[qid] = null; document.getElementById('nextBtn').disabled = true; return; }
+  answers[qid] = val;
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function toggleMulti(qid, val, btn) {
+  if (!answers[qid]) answers[qid] = [];
+  var idx = answers[qid].indexOf(val);
+  if (idx >= 0) { answers[qid].splice(idx, 1); btn.classList.remove('checked'); }
+  else { answers[qid].push(val); btn.classList.add('checked'); }
+  document.getElementById('nextBtn').disabled = answers[qid].length === 0;
+}
+
+function goNext() {
+  currentQ++;
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goBack() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+// ===================== RESULTS =====================
+function showResults() {
+  document.getElementById('progressBar').style.width = '100%';
+  document.getElementById('progressCount').textContent = TOTAL + ' / ' + TOTAL;
+  document.getElementById('quizSection').classList.add('hidden');
+
+  var a = answers;
+  var fullMatches = [], partialMatches = [];
+
+  allPlans.forEach(function(plan) {
+    var result = plan.match(a);
+    if (result === 'full') fullMatches.push(plan);
+    else if (result === 'partial') partialMatches.push(plan);
+  });
+
+  var html = '<div class="results-header">' +
+    '<h2>📋 補助資格篩選結果</h2>' +
+    '<p>根據您填寫的資訊，以下是可能符合的補助計畫</p>' +
+    '<div class="results-summary">' +
+    '<div class="summary-chip chip-green">✅ 完全符合：' + fullMatches.length + ' 個計畫</div>' +
+    '<div class="summary-chip chip-yellow">🔍 部分符合：' + partialMatches.length + ' 個計畫</div>' +
+    '</div></div>';
+
+  if (fullMatches.length === 0 && partialMatches.length === 0) {
+    html += '<div class="no-results"><div class="icon">🔍</div>' +
+      '<h3 style="margin-bottom:8px;color:var(--gray-700)">目前暫無完全符合的計畫</h3>' +
+      '<p>依您的條件，暫未找到完全符合的補助計畫。<br>建議直接聯繫各縣市都市更新處或建管機關諮詢。</p></div>';
+  } else {
+    if (fullMatches.length > 0) {
+      html += '<div class="section-title">✅ 完全符合</div>';
+      fullMatches.forEach(function(plan) { html += renderPlanCard(plan, 'full', a); });
+    }
+    if (partialMatches.length > 0) {
+      html += '<div class="section-title">🔍 部分符合 / 需進一步評估</div>';
+      partialMatches.forEach(function(plan) { html += renderPlanCard(plan, 'partial', a); });
+    }
+  }
+
+  // Local gov links
+  html += renderLocalInfo(a);
+
+  // Required documents
+  html += renderDocuments(a, fullMatches.concat(partialMatches));
+
+  html += '<button class="btn-restart" onclick="restart()">🔄 重新測驗</button>';
+
+  var section = document.getElementById('resultsSection');
+  section.innerHTML = html;
+  section.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderPlanCard(plan, matchType, a) {
+  var isFull = matchType === 'full';
+  var reasons = plan.matchReasons(a);
+  var partialR = isFull ? [] : plan.partialReasons(a);
+  var goalsMap = { elevator:'增設電梯', facade:'外牆修繕', structure:'結構補強', piping:'管線更新', barrier:'無障礙設施', interior:'室內修繕', rebuild:'拆除重建' };
+  var matchedGoals = (a.goals || []).filter(function(g){ return plan.goals.indexOf(g) >= 0; }).map(function(g){ return goalsMap[g]; });
+
+  var id = 'card_' + plan.id;
+  var statusCls = plan.status === 'open' ? 'status-open' : plan.status === 'closed' ? 'status-closed' : 'status-unknown';
+  var reasonTags = reasons.map(function(r){ return '<span class="match-tag">✓ ' + r + '</span>'; }).join('');
+  var goalTags = matchedGoals.map(function(g){ return '<span class="match-tag">🎯 ' + g + '</span>'; }).join('');
+  var partialSection = partialR.length > 0
+    ? '<div class="detail-section"><div class="detail-label">需確認的條件</div><div class="match-tags">' +
+      partialR.map(function(r){ return '<span class="match-tag partial-tag">⚠️ ' + r + '</span>'; }).join('') + '</div></div>'
+    : '';
+  var urgentSection = '';
+  if (plan.status === 'open' && (plan.statusLabel.indexOf('截止') >= 0 || plan.statusLabel.indexOf('🔴') >= 0)) {
+    urgentSection = '<div class="urgent-box">🔔 注意：' + plan.statusLabel + '，請儘速申請！</div>';
+  }
+
+  return '<div class="plan-card' + (isFull ? '' : ' partial') + '" id="' + id + '">' +
+    '<div class="plan-card-header" onclick="toggleCard(\'' + id + '\')">' +
+    '<div class="plan-badge ' + (isFull ? 'badge-full' : 'badge-partial') + '">' + (isFull ? '✅ 完全符合' : '🔍 部分符合') + '</div>' +
+    '<span class="status-tag ' + statusCls + '">' + plan.statusLabel + '</span>' +
+    '<div class="plan-card-header-row">' +
+    '<div><div class="plan-name">' + plan.name + ' <span class="expand-icon">▾</span></div>' +
+    '<div class="plan-agency">【' + plan.scope + '】' + plan.agency + '</div></div>' +
+    '<div class="plan-amount"><div class="amount-label">最高補助</div><div class="amount-value">' + plan.amountShort + '</div></div>' +
+    '</div></div>' +
+    '<div class="plan-card-body">' +
+    urgentSection +
+    '<div class="detail-section"><div class="detail-label">補助金額</div><div class="detail-content">' + plan.amount + '</div></div>' +
+    '<div class="detail-section"><div class="detail-label">你符合的條件</div><div class="match-tags">' + reasonTags + goalTags + '</div></div>' +
+    partialSection +
+    '<div class="detail-section"><div class="detail-label">申請方式</div><div class="detail-content">' + plan.apply + '</div></div>' +
+    '<div class="detail-section"><div class="detail-label">注意事項</div><div class="notice-box">📌 ' + plan.notice + '</div></div>' +
+    '</div></div>';
+}
+
+function renderLocalInfo(a) {
+  var city = a.city || 'other';
+  var info = localInfo[city] || localInfo['other'];
+
+  var linksHTML = info.links.map(function(l){
+    return '<a class="local-link-item" href="' + l.url + '" target="_blank" rel="noopener">' +
+      '<span class="link-icon">🔗</span>' +
+      '<span class="link-text">' + l.label + '<span class="link-sub">' + l.sub + '</span></span>' +
+      '</a>';
+  }).join('');
+
+  var urgentNote = '';
+  if (info.urgent) urgentNote = '<div class="urgent-box" style="margin-bottom:12px">' + info.urgent + '</div>';
+  if (info.uncertain) urgentNote += '<div class="notice-box" style="margin-bottom:12px">' + info.uncertain + '</div>';
+
+  return '<div class="local-info-card">' +
+    '<h3>🏙️ ' + info.name + '申請查詢管道</h3>' +
+    urgentNote +
+    '<div class="local-link-list">' + linksHTML + '</div>' +
+    '<div style="font-size:13px;color:var(--gray-600)">📞 聯絡電話：' + info.phone + '</div>' +
+    '<div style="font-size:12px;color:var(--gray-500);margin-top:8px">💡 建議先致電確認最新受理狀況後再前往申請</div>' +
+    '</div>';
+}
+
+function renderDocuments(a, matchedPlans) {
+  // Collect which extra doc keys are needed
+  var extraKeys = {};
+  matchedPlans.forEach(function(plan){
+    (plan.extraDocKeys || []).forEach(function(k){ extraKeys[k] = true; });
+  });
+  if (a.vulnerable === 'yes') extraKeys['vulnerable'] = true;
+  if (a.committee === 'yes') extraKeys['committee'] = true;
+
+  var docs = baseDocuments.slice();
+  Object.keys(extraKeys).forEach(function(k){
+    if (extraDocs[k]) docs.push(extraDocs[k]);
+  });
+
+  // Build document table rows
+  var rows = docs.map(function(d){
+    var badge = d.required
+      ? '<span class="doc-required-badge">必備</span>'
+      : '<span class="doc-optional-badge">選備</span>';
+    return '<tr>' +
+      '<td><div class="doc-name">' + d.icon + ' ' + d.text + ' ' + badge + '</div></td>' +
+      '<td>' + d.how + '</td>' +
+      '<td><div class="doc-cost">💰 ' + d.cost + '</div></td>' +
+      '</tr>';
+  }).join('');
+
+  var tableHTML = '<div style="overflow-x:auto"><table class="doc-table">' +
+    '<thead><tr><th>文件名稱</th><th>取得方式</th><th>費用參考</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div>';
+
+  var docsCard = '<div class="docs-card">' +
+    '<h3>📁 申請前需準備的文件與費用</h3>' +
+    tableHTML +
+    '<div style="font-size:12px;color:var(--gray-500);margin-top:12px">* 實際所需文件依各計畫規定為準，申請前請向主管機關確認完整清單</div>' +
+    '</div>';
+
+  // Build preparation guide based on answers
+  var prepCard = renderPrepGuide(a, extraKeys);
+
+  return docsCard + prepCard;
+}
+
+function renderPrepGuide(a, extraKeys) {
+  var city = a.city || 'other';
+  var sections = [];
+
+  // 1. 平面圖取得指南
+  sections.push(
+    '<div class="prep-item">' +
+    '<div class="prep-item-header">📐 建物平面圖：找不到怎麼辦？</div>' +
+    '<div class="prep-item-body">' +
+    '<div class="prep-step"><span class="prep-step-num">1</span><div><strong>先向縣市建管科申請竣工圖</strong><br>各縣市政府建管單位保有使照核發時的竣工圖，可能直接索取影本（費用：免費至數百元工本費）</div></div>' +
+    '<div class="prep-step"><span class="prep-step-num">2</span><div><strong>向地政事務所申請建物平面圖轉繪</strong><br>地政事務所有地籍套繪資料，可申請現況平面圖轉繪<div class="prep-cost-box">💰 費用：每建號約 800–1,000 元</div></div></div>' +
+    '<div class="prep-step"><span class="prep-step-num">3</span><div><strong>若以上皆無，委託建築師現場測繪</strong><br>由建築師或測量技師到現場實際測量後繪製<div class="prep-cost-box">💰 一般老公寓（60–100坪）約 1.5–5 萬元</div>' +
+    (city === 'pingtung' ? '<div class="prep-tip">📍 屏東縣：可洽屏東縣建築師公會 (08)733-6583 取得推薦名單</div>' : '') +
+    (city === 'hualien' ? '<div class="prep-tip">📍 花蓮縣：可洽花蓮縣建築師公會或花蓮縣政府建設處協助</div>' : '') +
+    '</div></div>' +
+    '</div></div>'
+  );
+
+  // 2. 工程報價單準備指南
+  sections.push(
+    '<div class="prep-item">' +
+    '<div class="prep-item-header">💰 工程報價單 / 規劃說明書：怎麼準備才符合規定？</div>' +
+    '<div class="prep-item-body">' +
+    '<div class="prep-step"><span class="prep-step-num">1</span><div><strong>委託有執照的建築師或設計師評估</strong><br>政府補助的工程報價單不能只是工班的口頭報價，必須由專業人士製作「修繕計畫書」和「工程費概估表」，政府會審查合理性</div></div>' +
+    '<div class="prep-step"><span class="prep-step-num">2</span><div><strong>取得 2–3 家合格廠商書面報價</strong><br>需要正式書面報價單，載明工程項目、數量、單價，政府審查時會核對市場行情<div class="prep-cost-box">💰 規劃設計費：簡單案件約 2–5 萬元（視工程規模約工程費的 5–10%）</div></div></div>' +
+    '<div class="prep-step"><span class="prep-step-num">3</span><div><strong>善用縣市輔導團免費諮詢</strong><br>多數縣市政府設有「自主都更輔導團」或整建維護諮詢窗口，可免費協助評估和文件準備' +
+    renderCityPrepTip(city) +
+    '</div></div>' +
+    '</div></div>'
+  );
+
+  // 3. 耐震評估指南（只在相關時顯示）
+  if (extraKeys['seismic'] || a.pre921 === 'yes' || a.pre921 === 'unknown') {
+    var hualienNote = (city === 'hualien')
+      ? '<div class="prep-tip">📍 花蓮縣特別說明：0403地震後，被張貼危險標誌的建物，耐震弱層補強補助上限大幅提高——6樓以下最高 750 萬元、透天最高 200 萬元，補助比例達 85%。申請窗口：花蓮縣政府建設處 (03)822-7171</div>'
+      : '';
+    sections.push(
+      '<div class="prep-item">' +
+      '<div class="prep-item-header">🔍 耐震評估：每個縣市都需要嗎？</div>' +
+      '<div class="prep-item-body">' +
+      '<div style="background:var(--accent-light);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#1a7a4e;font-weight:600;">✅ 只有申請「私有建築物耐震弱層補強補助」才需要做耐震評估，其他計畫（老宅延壽、外牆修繕等）不需要。</div>' +
+      '<div class="prep-step"><span class="prep-step-num">1</span><div><strong>申請初步評估（必做）</strong><br>向內政部「結構安全性能評估共同供應契約機構」（全台32家合格機構）委託，全台皆適用<div class="prep-cost-box">💰 費用：約 18,000–20,000 元/棟，中央補助 12,000–15,000 元，民眾自付約 5,000–8,000 元</div></div></div>' +
+      '<div class="prep-step"><span class="prep-step-num">2</span><div><strong>初評結果判斷（危險度 > 30 分才繼續）</strong><br>若初評危險度未達30分，即不符合弱層補強補助申請資格；達30分以上才需進行詳細評估</div></div>' +
+      '<div class="prep-step"><span class="prep-step-num">3</span><div><strong>詳細評估（選做，初評危險度 > 30 分才需要）</strong><br>由初評機構進行更深入的結構安全詳評<div class="prep-cost-box">💰 費用：一般老公寓約 5–15 萬元，中央補助最高 30%（上限 40 萬元）</div></div></div>' +
+      hualienNote +
+      '<div class="prep-tip">🔗 申請窗口：<a href="https://privatebuilding.ncree.org.tw/subsidy/subsidy-how-to-apply/" target="_blank" style="color:var(--accent)">私有建築物耐震弱層補強資訊網</a></div>' +
+      '</div></div>'
+    );
+  }
+
+  if (sections.length === 0) return '';
+
+  return '<div class="prep-card">' +
+    '<h3>🛠️ 申請準備指南：費用與步驟詳解</h3>' +
+    sections.join('') +
+    '</div>';
+}
+
+function renderCityPrepTip(city) {
+  var tips = {
+    taipei:      '<div class="prep-tip">📍 台北市：臺北市都市更新處提供免費整建諮詢，電話 (02)2720-8889</div>',
+    newtaipei:   '<div class="prep-tip">📍 新北市：新北市都市更新處設有整建維護諮詢窗口，電話 (02)2960-3456</div>',
+    taoyuan:     '<div class="prep-tip">📍 桃園市：住宅發展處可協助老屋再生活化申請，電話 (03)332-1999</div>',
+    taichung:    '<div class="prep-tip">📍 台中市：台中市都市發展局提供整建維護諮詢，電話 (04)2228-9111；都發局有免費自主都更輔導</div>',
+    tainan:      '<div class="prep-tip">📍 台南市：文化局可協助歷史老屋申請諮詢，電話 (06)298-0712</div>',
+    kaohsiung:   '<div class="prep-tip">📍 高雄市：工務局建管處負責外牆補助諮詢，電話 (07)336-8333</div>',
+    changhua:    '<div class="prep-tip">📍 彰化縣：文化局老屋補助諮詢，電話 (04)722-2151 轉 5301；縣府提供免費輔導協助</div>',
+    pingtung:    '<div class="prep-tip">📍 屏東縣：城鄉發展處設有「自主都更輔導團」，可免費協助文件準備，電話 (08)732-0415 轉 3332</div>',
+    miaoli:      '<div class="prep-tip">📍 苗栗縣：工商發展處設有自主更新輔導團，免費協助申請，電話 (037)322-150</div>',
+    hualien:     '<div class="prep-tip">📍 花蓮縣：建設處協助0403震後重建諮詢，電話 (03)822-7171 轉 2401</div>',
+    penghu:      '<div class="prep-tip">📍 澎湖縣：建設處建築管理科諮詢，電話 (06)927-4400 轉 3501</div>'
+  };
+  return tips[city] || '<div class="prep-tip">📍 建議致電所在縣市政府都市更新處或建設處，詢問是否有免費的「自主都更輔導團」服務</div>';
+}
+
+function toggleCard(id) {
+  document.getElementById(id).classList.toggle('expanded');
+}
+
+function restart() {
+  answers = {};
+  currentQ = 0;
+  document.getElementById('resultsSection').classList.add('hidden');
+  document.getElementById('quizSection').classList.remove('hidden');
+  renderQuestion();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===================== INIT =====================
+renderQuestion();
+</script>
+</body>
+</html>
